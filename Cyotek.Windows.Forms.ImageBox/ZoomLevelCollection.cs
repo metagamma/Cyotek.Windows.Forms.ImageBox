@@ -48,6 +48,8 @@ namespace Cyotek.Windows.Forms
 
     #region Public Class Properties
 
+    private static readonly int[] _defaultLevels = { 7, 10, 15, 20, 25, 30, 50, 70, 100, 150, 200, 300, 400, 500, 600, 700, 800, 1200, 1600 };
+
     /// <summary>
     /// Returns the default zoom levels
     /// </summary>
@@ -55,10 +57,7 @@ namespace Cyotek.Windows.Forms
     {
       get
       {
-        return new ZoomLevelCollection(new[]
-                                       {
-                                         7, 10, 15, 20, 25, 30, 50, 70, 100, 150, 200, 300, 400, 500, 600, 700, 800, 1200, 1600
-                                       });
+        return new ZoomLevelCollection(_defaultLevels);
       }
     }
 
@@ -214,14 +213,14 @@ namespace Cyotek.Windows.Forms
     }
 
     /// <summary>
-    /// Not implemented.
+    /// Not supported. The collection is sorted; use <see cref="Add"/> instead.
     /// </summary>
-    /// <param name="index">The index.</param>
+    /// <param name="index">The index (ignored).</param>
     /// <param name="item">The item.</param>
-    /// <exception cref="System.NotImplementedException">Not implemented</exception>
+    /// <exception cref="System.NotSupportedException">Always thrown. Use Add instead.</exception>
     public void Insert(int index, int item)
     {
-      throw new NotImplementedException();
+      throw new NotSupportedException("Inserting at a specific index is not supported because the collection is always sorted. Use Add instead.");
     }
 
     /// <summary>
