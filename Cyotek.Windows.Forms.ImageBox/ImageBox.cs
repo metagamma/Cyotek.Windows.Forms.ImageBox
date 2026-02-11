@@ -120,7 +120,7 @@ namespace Cyotek.Windows.Forms
 
     private static readonly object _eventZoomLevelsChanged = new object();
 
-    private const int _freePanTimerInterval = 250;
+    private const int _freePanTimerInterval = 50;
 
     private const int _panAllDeadSize = 32;
 
