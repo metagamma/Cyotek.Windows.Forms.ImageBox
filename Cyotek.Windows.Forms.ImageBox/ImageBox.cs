@@ -218,6 +218,18 @@ namespace Cyotek.Windows.Forms
 
     private int _updateCount;
 
+    private SolidBrush _backgroundBrush;
+
+    private Color _cachedBackColor;
+
+    private Rectangle _cachedImageViewPort;
+
+    private Rectangle _cachedInsideViewPort;
+
+    private Rectangle _cachedInsideViewPortWithPadding;
+
+    private bool _viewPortCacheValid;
+
     private bool _virtualMode;
 
     private Size _virtualSize;
@@ -2066,6 +2078,11 @@ namespace Cyotek.Windows.Forms
     /// <returns></returns>
     public virtual Rectangle GetImageViewPort()
     {
+      if (_viewPortCacheValid)
+      {
+        return _cachedImageViewPort;
+      }
+
       Rectangle viewPort;
 
       if (!this.ViewSize.IsEmpty)
@@ -2137,6 +2154,11 @@ namespace Cyotek.Windows.Forms
     /// <returns></returns>
     public virtual Rectangle GetInsideViewPort(bool includePadding)
     {
+      if (_viewPortCacheValid)
+      {
+        return includePadding ? _cachedInsideViewPortWithPadding : _cachedInsideViewPort;
+      }
+
       int left;
       int top;
       int width;
@@ -2989,6 +3011,12 @@ namespace Cyotek.Windows.Forms
           _texture = null;
         }
 
+        if (_backgroundBrush != null)
+        {
+          _backgroundBrush.Dispose();
+          _backgroundBrush = null;
+        }
+
         if (_gridTile != null)
         {
           _gridTile.Dispose();
@@ -3033,10 +3061,14 @@ namespace Cyotek.Windows.Forms
 
       innerRectangle = this.GetInsideViewPort();
 
-      using (SolidBrush brush = new SolidBrush(this.BackColor))
+      if (_backgroundBrush == null || _cachedBackColor != this.BackColor)
       {
-        e.Graphics.FillRectangle(brush, innerRectangle);
+        _backgroundBrush?.Dispose();
+        _backgroundBrush = new SolidBrush(this.BackColor);
+        _cachedBackColor = this.BackColor;
       }
+
+      e.Graphics.FillRectangle(_backgroundBrush, innerRectangle);
 
       if (_texture != null && this.GridDisplayMode != ImageBoxGridDisplayMode.None)
       {
@@ -4201,47 +4233,60 @@ namespace Cyotek.Windows.Forms
     {
       if (this.AllowPainting)
       {
-        // draw the background
-        this.DrawBackground(e);
+        // cache viewport calculations for this paint cycle
+        _cachedInsideViewPort = this.GetInsideViewPort(false);
+        _cachedInsideViewPortWithPadding = this.GetInsideViewPort(true);
+        _cachedImageViewPort = this.GetImageViewPort();
+        _viewPortCacheValid = true;
 
-        // draw the image
-        if (!this.ViewSize.IsEmpty)
+        try
         {
-          this.DrawImageBorder(e.Graphics);
-        }
-        if (this.VirtualMode)
-        {
-          this.OnVirtualDraw(e);
-        }
-        else if (this.Image != null)
-        {
-          this.DrawImage(e.Graphics);
-        }
+          // draw the background
+          this.DrawBackground(e);
 
-        // draw the grid
-        if (this.ShowPixelGrid && !this.VirtualMode)
-        {
-          this.DrawPixelGrid(e.Graphics);
-        }
+          // draw the image
+          if (!this.ViewSize.IsEmpty)
+          {
+            this.DrawImageBorder(e.Graphics);
+          }
+          if (this.VirtualMode)
+          {
+            this.OnVirtualDraw(e);
+          }
+          else if (this.Image != null)
+          {
+            this.DrawImage(e.Graphics);
+          }
 
-        // draw the selection
-        if (this.SelectionRegion != Rectangle.Empty)
-        {
-          this.DrawSelection(e);
-        }
+          // draw the grid
+          if (this.ShowPixelGrid && !this.VirtualMode)
+          {
+            this.DrawPixelGrid(e.Graphics);
+          }
 
-        // text
-        if (!string.IsNullOrEmpty(this.Text) && this.TextDisplayMode != ImageBoxGridDisplayMode.None)
-        {
-          this.DrawText(e);
-        }
+          // draw the selection
+          if (this.SelectionRegion != Rectangle.Empty)
+          {
+            this.DrawSelection(e);
+          }
 
-        if (_panStyle == ImageBoxPanStyle.Free)
-        {
-          this.DrawPanAllSymbol(e);
-        }
+          // text
+          if (!string.IsNullOrEmpty(this.Text) && this.TextDisplayMode != ImageBoxGridDisplayMode.None)
+          {
+            this.DrawText(e);
+          }
 
-        base.OnPaint(e);
+          if (_panStyle == ImageBoxPanStyle.Free)
+          {
+            this.DrawPanAllSymbol(e);
+          }
+
+          base.OnPaint(e);
+        }
+        finally
+        {
+          _viewPortCacheValid = false;
+        }
       }
     }
 
@@ -4961,10 +5006,20 @@ namespace Cyotek.Windows.Forms
         // The MouseWheel event can contain multiple "spins" of the wheel so we need to adjust accordingly
         int spins = Math.Abs(e.Delta / SystemInformation.MouseWheelScrollDelta);
 
-        // TODO: Really should update the source method to handle multiple increments rather than calling it multiple times
-        for (int i = 0; i < spins; i++)
+        if (spins > 0)
         {
-          this.ProcessMouseZoom(e.Delta > 0, e.Location);
+          this.BeginUpdate();
+          try
+          {
+            for (int i = 0; i < spins; i++)
+            {
+              this.ProcessMouseZoom(e.Delta > 0, e.Location);
+            }
+          }
+          finally
+          {
+            this.EndUpdate();
+          }
         }
       }
     }

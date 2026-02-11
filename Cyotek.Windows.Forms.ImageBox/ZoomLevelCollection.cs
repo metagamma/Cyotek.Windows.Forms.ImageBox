@@ -173,24 +173,40 @@ namespace Cyotek.Windows.Forms
     }
 
     /// <summary>
-    /// Finds the index of a zoom level matching or nearest to the specified value.
+    /// Finds the index of the zoom level matching or nearest to the specified value.
+    /// </summary>
+    /// <param name="zoomLevel">The zoom level.</param>
+    /// <returns>The index of the nearest zoom level in the collection.</returns>
+    public int FindNearestIndex(int zoomLevel)
+    {
+      int nearestIndex = 0;
+      int nearestDifference = Math.Abs(this.List.Values[0] - zoomLevel);
+
+      for (int i = 1; i < this.Count; i++)
+      {
+        int difference = Math.Abs(this.List.Values[i] - zoomLevel);
+
+        if (difference < nearestDifference)
+        {
+          nearestIndex = i;
+          nearestDifference = difference;
+        }
+        else if (difference > nearestDifference)
+        {
+          break; // list is sorted, so differences will only increase from here
+        }
+      }
+
+      return nearestIndex;
+    }
+
+    /// <summary>
+    /// Finds the zoom level matching or nearest to the specified value.
     /// </summary>
     /// <param name="zoomLevel">The zoom level.</param>
     public int FindNearest(int zoomLevel)
     {
-      int nearestValue = this.List.Values[0];
-      int nearestDifference = Math.Abs(nearestValue - zoomLevel);
-      for (int i = 1; i < this.Count; i++)
-      {
-        int value = this.List.Values[i];
-        int difference = Math.Abs(value - zoomLevel);
-        if (difference < nearestDifference)
-        {
-          nearestValue = value;
-          nearestDifference = difference;
-        }
-      }
-      return nearestValue;
+      return this[this.FindNearestIndex(zoomLevel)];
     }
 
     /// <summary>
@@ -232,7 +248,7 @@ namespace Cyotek.Windows.Forms
     {
       int index;
 
-      index = this.IndexOf(this.FindNearest(zoomLevel));
+      index = this.FindNearestIndex(zoomLevel);
       if (index < this.Count - 1)
       {
         index++;
@@ -250,7 +266,7 @@ namespace Cyotek.Windows.Forms
     {
       int index;
 
-      index = this.IndexOf(this.FindNearest(zoomLevel));
+      index = this.FindNearestIndex(zoomLevel);
       if (index > 0)
       {
         index--;
