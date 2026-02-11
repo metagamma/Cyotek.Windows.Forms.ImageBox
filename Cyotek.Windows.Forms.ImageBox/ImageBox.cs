@@ -14,6 +14,7 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace Cyotek.Windows.Forms
@@ -3113,7 +3114,15 @@ namespace Cyotek.Windows.Forms
 
         g.DrawImage(this.Image, this.GetImageViewPort(), this.GetSourceImageRegion(), GraphicsUnit.Pixel);
       }
-      catch (Exception ex)
+      catch (ArgumentException ex)
+      {
+        TextRenderer.DrawText(g, ex.Message, this.Font, this.ClientRectangle, this.ForeColor, this.BackColor, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+      }
+      catch (InvalidOperationException ex)
+      {
+        TextRenderer.DrawText(g, ex.Message, this.Font, this.ClientRectangle, this.ForeColor, this.BackColor, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+      }
+      catch (ExternalException ex)
       {
         TextRenderer.DrawText(g, ex.Message, this.Font, this.ClientRectangle, this.ForeColor, this.BackColor, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
       }
@@ -5034,7 +5043,15 @@ namespace Cyotek.Windows.Forms
         {
           result = this.Image.Size;
         }
-        catch
+        catch (ArgumentException)
+        {
+          result = Size.Empty;
+        }
+        catch (InvalidOperationException)
+        {
+          result = Size.Empty;
+        }
+        catch (ExternalException)
         {
           result = Size.Empty;
         }
