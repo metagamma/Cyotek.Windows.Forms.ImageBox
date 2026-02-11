@@ -236,6 +236,11 @@ namespace Cyotek.Windows.Forms
     /// </summary>
     public ImageBox()
     {
+      lock (_staticResourceLock)
+      {
+        _instanceCount++;
+      }
+
       this.SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
       this.SetStyle(ControlStyles.StandardDoubleClick, false);
 
@@ -800,14 +805,17 @@ namespace Cyotek.Windows.Forms
 
     private static void LoadPanResources()
     {
-      if (_panAllCursor == null)
+      lock (_staticResourceLock)
       {
-        _panAllCursor = GetPanAllCursor();
-      }
+        if (_panAllCursor == null)
+        {
+          _panAllCursor = GetPanAllCursor();
+        }
 
-      if (_panAllSymbol == null)
-      {
-        _panAllSymbol = GetPanAllSymbol();
+        if (_panAllSymbol == null)
+        {
+          _panAllSymbol = GetPanAllSymbol();
+        }
       }
     }
 
@@ -2988,6 +2996,28 @@ namespace Cyotek.Windows.Forms
         }
 
         this.KillTimer();
+
+        lock (_staticResourceLock)
+        {
+          _instanceCount--;
+
+          if (_instanceCount <= 0)
+          {
+            _instanceCount = 0;
+
+            if (_panAllCursor != null)
+            {
+              _panAllCursor.Dispose();
+              _panAllCursor = null;
+            }
+
+            if (_panAllSymbol != null)
+            {
+              _panAllSymbol.Dispose();
+              _panAllSymbol = null;
+            }
+          }
+        }
       }
 
       base.Dispose(disposing);
@@ -5346,6 +5376,10 @@ namespace Cyotek.Windows.Forms
     private static Cursor _panAllCursor;
 
     private static Bitmap _panAllSymbol;
+
+    private static int _instanceCount;
+
+    private static readonly object _staticResourceLock = new object();
 
     #endregion
   }
