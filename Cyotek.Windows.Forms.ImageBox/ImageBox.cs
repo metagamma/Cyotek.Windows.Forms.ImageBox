@@ -1984,11 +1984,13 @@ namespace Cyotek.Windows.Forms
 
       if (x < 0)
       {
+        w -= -x;
         x = 0;
       }
 
       if (y < 0)
       {
+        h -= -y;
         y = 0;
       }
 
@@ -3070,7 +3072,7 @@ namespace Cyotek.Windows.Forms
         {
           int alpha;
 
-          alpha = feather - feather / glowSize * i;
+          alpha = Math.Max(0, feather - (feather * i / glowSize));
 
           using (Pen pen = new Pen(Color.FromArgb(alpha, this.ImageBorderColor), i)
           {
@@ -4828,10 +4830,10 @@ namespace Cyotek.Windows.Forms
           x = x - imageOffset.X - this.AutoScrollPosition.X;
           y = y - imageOffset.Y - this.AutoScrollPosition.Y;
 
-          x = x / (float)this.ZoomFactor;
-          y = y / (float)this.ZoomFactor;
-          w = w / (float)this.ZoomFactor;
-          h = h / (float)this.ZoomFactor;
+          x = (float)(x / this.ZoomFactor);
+          y = (float)(y / this.ZoomFactor);
+          w = (float)(w / this.ZoomFactor);
+          h = (float)(h / this.ZoomFactor);
 
           if (w != 0 && h != 0)
           {
@@ -5012,13 +5014,7 @@ namespace Cyotek.Windows.Forms
     /// </returns>
     private int GetDistance(int x1, int x2)
     {
-      int dx;
-      double distance;
-
-      dx = x2 - x1;
-      distance = Math.Sqrt(dx * dx);
-
-      return Convert.ToInt32(distance);
+      return Math.Abs(x2 - x1);
     }
 
     /// <summary>

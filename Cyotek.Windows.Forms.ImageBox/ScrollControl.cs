@@ -295,12 +295,11 @@ namespace Cyotek.Windows.Forms
       get { return _alwaysShowVScroll; }
       set
       {
-        bool shown = VScroll;
-
-        _alwaysShowVScroll = value;
-        if (_alwaysShowVScroll != shown)
+        if (_alwaysShowVScroll != value)
         {
-          if (_alwaysShowVScroll)
+          _alwaysShowVScroll = value;
+
+          if (value)
           {
             NativeMethods.SCROLLINFO scrollInfo;
 
